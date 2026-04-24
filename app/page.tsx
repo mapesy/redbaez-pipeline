@@ -1,41 +1,139 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { createLead } from './actions'
+
+const stageLabels: Record<string, string> = {
+  reached_out: 'Reached out',
+  replied: 'Replied',
+  meeting_set: 'Meeting set',
+  won: 'Won',
+  lost: 'Lost',
+  dormant: 'Dormant',
+}
 
 export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
 
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { count } = await supabase
+  const { data: leads } = await supabase
     .from('leads')
-    .select('*', { count: 'exact', head: true })
+    .select('id, company, sector, stage, signal, owner, updated_at')
+    .order('updated_at', { ascending: false })
 
   return (
-    <main className="min-h-screen bg-[#140205] text-white p-12 flex items-start justify-center">
-      <div className="w-full max-w-2xl pt-12">
-        <div className="text-[#FF3333] text-[11px] font-bold tracking-[3px] uppercase mb-6 inline-block border border-[#FF3333] px-3 py-1.5 rounded">
-          Redbaez Pipeline · Phase 1
-        </div>
-        <h1 className="text-6xl font-black mb-10 leading-none tracking-tight">Pipeline.</h1>
-        <div className="space-y-4 text-lg">
-          <div className="flex items-baseline gap-3">
-            <span className="text-zinc-400 text-sm uppercase tracking-widest font-semibold">
-              Signed in as
-            </span>
-            <span className="font-semibold">{user.email}</span>
+    <main className="min-h-screen bg-[#140205] text-white p-8">
+      <div className="w-full max-w-5xl mx-auto">
+        <div className="flex items-start justify-between mb-10">
+          <div>
+            <div className="text-[#FF3333] text-[11px] font-bold tracking-[3px] uppercase mb-3 inline-block border border-[#FF3333] px-3 py-1 rounded">
+              Redbaez Pipeline
+            </div>
+            <h1 className="text-6xl font-black leading-none tracking-tight mt-3">
+              Pipeline.
+            </h1>
           </div>
-          <div className="flex items-baseline gap-3">
-            <span className="text-zinc-400 text-sm uppercase tracking-widest font-semibold">
+          <div className="text-xs text-zinc-500 mt-2">{user.email}</div>
+        </div>
+
+        <section className="mb-12">
+          <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold mb-3">
+            Add lead
+          </h2>
+          <form action={createLead} className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_auto] gap-2">
+              <input
+                name="company"
+                required
+                placeholder="Company"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+              />
+              <input
+                name="sector"
+                placeholder="Sector (e.g. DTC)"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+              />
+              <select
+                name="stage"
+                defaultValue="reached_out"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white focus:outline-none focus:border-[#FF3333] transition"
+              >
+                {Object.entries(stageLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="bg-[#FF3333] hover:bg-[#E30613] text-white font-bold px-6 py-2 rounded transition"
+              >
+                Add
+              </button>
+            </div>
+            <input
+              name="signal"
+              placeholder="Signal — e.g. £400k seed round, January 2026"
+              className="w-full bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+            />
+          </form>
+        </section>
+
+        <section>
+          <div className="flex items-baseline gap-3 mb-4">
+            <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold">
               Leads
+            </h2>
+            <span className="text-3xl font-black text-[#FF3333]">
+              {leads?.length ?? 0}
             </span>
-            <span className="text-4xl font-black text-[#FF3333]">{count ?? 0}</span>
           </div>
-        </div>
-        <div className="mt-16 text-xs text-zinc-500 tracking-wide">
-          Next: lead-creation form, then Gmail ingestion, then the pipeline view.
+
+          {leads && leads.length > 0 ? (
+            <div className="border border-zinc-900 rounded overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-[#20070a]">
+                  <tr className="text-left text-zinc-400 text-[11px] uppercase tracking-[2px] font-semibold">
+                    <th className="px-4 py-3">Company</th>
+                    <th className="px-4 py-3">Sector</th>
+                    <th className="px-4 py-3">Stage</th>
+                    <th className="px-4 py-3">Signal</th>
+                    <th className="px-4 py-3">Owner</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leads.map((lead) => (
+                    <tr
+                      key={lead.id}
+                      className="border-t border-zinc-900 hover:bg-[#20070a]/50 transition"
+                    >
+                      <td className="px-4 py-3 font-semibold">{lead.company}</td>
+                      <td className="px-4 py-3 text-zinc-400">{lead.sector || '—'}</td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#FF3333]">
+                          {stageLabels[lead.stage] ?? lead.stage}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-zinc-400 text-xs max-w-md truncate">
+                        {lead.signal || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-zinc-500 text-xs">
+                        {lead.owner || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-zinc-500 text-sm bg-[#20070a] border border-zinc-900 rounded p-8 text-center">
+              No leads yet. Add one above.
+            </div>
+          )}
+        </section>
+
+        <div className="mt-16 text-xs text-zinc-600 tracking-wide">
+          Next: edit and move leads between stages · contacts + activity log · Gmail ingestion.
         </div>
       </div>
     </main>
