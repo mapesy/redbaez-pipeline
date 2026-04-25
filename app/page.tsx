@@ -11,6 +11,20 @@ const stageLabels: Record<string, string> = {
   dormant: 'Dormant',
 }
 
+const offeringLabels: Record<string, string> = {
+  aiden: 'AIDEN',
+  redbaez: 'Redbaez',
+  both: 'Both',
+  unclear: 'Unclear',
+}
+
+const offeringStyles: Record<string, string> = {
+  aiden: 'bg-[#FF3333]/15 text-[#FF3333] border-[#FF3333]/40',
+  redbaez: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  both: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+  unclear: 'bg-zinc-700/30 text-zinc-400 border-zinc-700/40',
+}
+
 export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -18,7 +32,7 @@ export default async function Home() {
 
   const { data: leads } = await supabase
     .from('leads')
-    .select('id, company, sector, stage, signal, owner, updated_at')
+    .select('id, company, sector, stage, offering, signal, owner, updated_at')
     .order('updated_at', { ascending: false })
 
   return (
@@ -41,7 +55,7 @@ export default async function Home() {
             Add lead
           </h2>
           <form action={createLead} className="space-y-2">
-            <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_auto] gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2">
               <input
                 name="company"
                 required
@@ -53,6 +67,17 @@ export default async function Home() {
                 placeholder="Sector (e.g. DTC)"
                 className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
               />
+              <select
+                name="offering"
+                defaultValue="unclear"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white focus:outline-none focus:border-[#FF3333] transition"
+              >
+                {Object.entries(offeringLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
               <select
                 name="stage"
                 defaultValue="reached_out"
@@ -73,7 +98,7 @@ export default async function Home() {
             </div>
             <input
               name="signal"
-              placeholder="Signal — e.g. £400k seed round, January 2026"
+              placeholder="Signal, e.g. £400k seed round, January 2026"
               className="w-full bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
             />
           </form>
@@ -96,6 +121,7 @@ export default async function Home() {
                   <tr className="text-left text-zinc-400 text-[11px] uppercase tracking-[2px] font-semibold">
                     <th className="px-4 py-3">Company</th>
                     <th className="px-4 py-3">Sector</th>
+                    <th className="px-4 py-3">Offering</th>
                     <th className="px-4 py-3">Stage</th>
                     <th className="px-4 py-3">Signal</th>
                     <th className="px-4 py-3">Owner</th>
@@ -108,17 +134,22 @@ export default async function Home() {
                       className="border-t border-zinc-900 hover:bg-[#20070a]/50 transition"
                     >
                       <td className="px-4 py-3 font-semibold">{lead.company}</td>
-                      <td className="px-4 py-3 text-zinc-400">{lead.sector || '—'}</td>
+                      <td className="px-4 py-3 text-zinc-400">{lead.sector || '-'}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${offeringStyles[lead.offering] ?? offeringStyles.unclear}`}>
+                          {offeringLabels[lead.offering] ?? 'Unclear'}
+                        </span>
+                      </td>
                       <td className="px-4 py-3">
                         <span className="text-xs font-bold uppercase tracking-wider text-[#FF3333]">
                           {stageLabels[lead.stage] ?? lead.stage}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-zinc-400 text-xs max-w-md truncate">
-                        {lead.signal || '—'}
+                        {lead.signal || '-'}
                       </td>
                       <td className="px-4 py-3 text-zinc-500 text-xs">
-                        {lead.owner || '—'}
+                        {lead.owner || '-'}
                       </td>
                     </tr>
                   ))}

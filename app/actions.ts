@@ -21,12 +21,18 @@ export async function createLead(formData: FormData) {
     | 'won'
     | 'lost'
     | 'dormant'
+  const offering = (formData.get('offering')?.toString() || 'unclear') as
+    | 'aiden'
+    | 'redbaez'
+    | 'both'
+    | 'unclear'
 
   const { error } = await supabase.from('leads').insert({
     company,
     sector,
     signal,
     stage,
+    offering,
     owner: user.email,
     source: 'manual',
   })
