@@ -32,8 +32,11 @@ export default async function Home() {
 
   const { data: leads } = await supabase
     .from('leads')
-    .select('id, company, sector, stage, offering, signal, owner, updated_at')
+    .select('id, company, sector, stage, offering, signal, owner, updated_at, created_at')
     .order('updated_at', { ascending: false })
+
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000
+  const newCount = leads?.filter((l) => new Date(l.created_at).getTime() > dayAgo).length ?? 0
 
   return (
     <main className="min-h-screen bg-[#140205] text-white p-8">
@@ -165,13 +168,18 @@ export default async function Home() {
         </section>
 
         <section>
-          <div className="flex items-baseline gap-3 mb-4">
+          <div className="flex items-baseline gap-3 mb-4 flex-wrap">
             <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold">
               Leads
             </h2>
             <span className="text-3xl font-black text-[#FF3333]">
               {leads?.length ?? 0}
             </span>
+            {newCount > 0 && (
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-green-500/15 text-green-400 border border-green-500/40">
+                {newCount} new since yesterday
+              </span>
+            )}
           </div>
 
           {leads && leads.length > 0 ? (
@@ -188,12 +196,19 @@ export default async function Home() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leads.map((lead) => (
+                  {leads.map((lead) => {
+                    const isNew = new Date(lead.created_at).getTime() > dayAgo
+                    return (
                     <tr
                       key={lead.id}
                       className="border-t border-zinc-900 hover:bg-[#20070a]/50 transition"
                     >
-                      <td className="px-4 py-3 font-semibold">{lead.company}</td>
+                      <td className="px-4 py-3 font-semibold">
+                        <span className="inline-flex items-center gap-2">
+                          {lead.company}
+                          {isNew && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 border border-green-500/40">New</span>}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-zinc-400">{lead.sector || '-'}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${offeringStyles[lead.offering] ?? offeringStyles.unclear}`}>
@@ -212,7 +227,8 @@ export default async function Home() {
                         {lead.owner || '-'}
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
