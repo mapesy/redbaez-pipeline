@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { createLead } from './actions'
+import { createLead, logLinkedinDm } from './actions'
 
 const stageLabels: Record<string, string> = {
   reached_out: 'Reached out',
@@ -102,6 +102,66 @@ export default async function Home() {
               className="w-full bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
             />
           </form>
+        </section>
+
+        <section className="mb-12">
+          <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold mb-3">
+            Log LinkedIn DM
+          </h2>
+          <form action={logLinkedinDm} className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1.4fr_1fr_1fr_auto] gap-2">
+              <input
+                name="person"
+                required
+                placeholder="Person, e.g. Archie Wilson"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+              />
+              <input
+                name="company"
+                required
+                placeholder="Company, e.g. Pawd Drinks"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+              />
+              <select
+                name="direction"
+                defaultValue="outbound"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white focus:outline-none focus:border-[#FF3333] transition"
+              >
+                <option value="outbound">Sent</option>
+                <option value="inbound">Received</option>
+              </select>
+              <select
+                name="offering"
+                defaultValue="aiden"
+                className="bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white focus:outline-none focus:border-[#FF3333] transition"
+              >
+                {Object.entries(offeringLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="bg-[#FF3333] hover:bg-[#E30613] text-white font-bold px-6 py-2 rounded transition"
+              >
+                Log
+              </button>
+            </div>
+            <input
+              name="linkedin_url"
+              placeholder="LinkedIn URL (optional)"
+              className="w-full bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition"
+            />
+            <textarea
+              name="message"
+              required
+              rows={3}
+              placeholder="Paste the DM text. Used for the activity record and later for the RAG layer."
+              className="w-full bg-[#20070a] border border-[#FF3333]/20 rounded px-3 py-2 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF3333] transition resize-none"
+            />
+          </form>
+          <div className="text-[11px] text-zinc-600 mt-2">
+            If the company already exists as a lead, the DM is logged against it. If not, a new lead is created.
+          </div>
         </section>
 
         <section>
