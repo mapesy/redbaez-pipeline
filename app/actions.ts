@@ -38,6 +38,40 @@ export async function createLead(formData: FormData) {
   revalidatePath('/')
 }
 
+export async function deleteLead(formData: FormData) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const id = formData.get('id')?.toString()
+  if (!id) return
+
+  const { error } = await supabase.from('leads').delete().eq('id', id)
+  if (error) {
+    console.error('deleteLead error:', error)
+    throw new Error(error.message)
+  }
+  // Cascade is configured on contacts and activities, so they go too.
+  revalidatePath('/')
+}
+
+export async function updateStage(formData: FormData) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const id = formData.get('id')?.toString()
+  const stage = formData.get('stage')?.toString() as Stage | undefined
+  if (!id || !stage) return
+
+  const { error } = await supabase.from('leads').update({ stage }).eq('id', id)
+  if (error) {
+    console.error('updateStage error:', error)
+    throw new Error(error.message)
+  }
+  revalidatePath('/')
+}
+
 export async function logLinkedinDm(formData: FormData) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

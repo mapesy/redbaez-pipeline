@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { createLead, logLinkedinDm } from './actions'
+import { createLead, logLinkedinDm, deleteLead } from './actions'
+import { StageSelect } from './stage-select'
 import { pickFocus } from '@/lib/focus'
 
 const stageLabels: Record<string, string> = {
@@ -245,6 +246,7 @@ export default async function Home() {
                     <th className="px-4 py-3">Stage</th>
                     <th className="px-4 py-3">Signal</th>
                     <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3 w-px"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -268,15 +270,25 @@ export default async function Home() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#FF3333]">
-                          {stageLabels[lead.stage] ?? lead.stage}
-                        </span>
+                        <StageSelect leadId={lead.id} current={lead.stage} />
                       </td>
                       <td className="px-4 py-3 text-zinc-400 text-xs max-w-md truncate">
                         {lead.signal || '-'}
                       </td>
                       <td className="px-4 py-3 text-zinc-500 text-xs">
                         {lead.owner || '-'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <form action={deleteLead}>
+                          <input type="hidden" name="id" value={lead.id} />
+                          <button
+                            type="submit"
+                            title="Delete this lead"
+                            className="text-zinc-700 hover:text-[#FF3333] transition text-lg leading-none px-2"
+                          >
+                            ×
+                          </button>
+                        </form>
                       </td>
                     </tr>
                     )
