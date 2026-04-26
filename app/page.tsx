@@ -39,7 +39,7 @@ export default async function Home({
 
   const { data: leads } = await supabase
     .from('leads')
-    .select('id, company, sector, stage, offering, signal, owner, updated_at, created_at')
+    .select('id, company, sector, stage, offering, signal, source, owner, updated_at, created_at')
     .order('updated_at', { ascending: false })
 
   const params = await searchParams
