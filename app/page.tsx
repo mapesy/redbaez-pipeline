@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { createLead, logLinkedinDm, deleteLead } from './actions'
 import { StageSelect } from './stage-select'
+import { HeaderFilter } from './header-filter'
 import { pickFocus } from '@/lib/focus'
 
 const stageLabels: Record<string, string> = {
@@ -27,7 +28,11 @@ const offeringStyles: Record<string, string> = {
   unclear: 'bg-zinc-700/30 text-zinc-400 border-zinc-700/40',
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ stage?: string; offering?: string }>
+}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -37,10 +42,34 @@ export default async function Home() {
     .select('id, company, sector, stage, offering, signal, owner, updated_at, created_at')
     .order('updated_at', { ascending: false })
 
-  const dayAgo = Date.now() - 24 * 60 * 60 * 1000
-  const newCount = leads?.filter((l) => new Date(l.created_at).getTime() > dayAgo).length ?? 0
+  const params = await searchParams
+  const allLeads = leads ?? []
 
-  const focusList = pickFocus(leads ?? [], 5)
+  // Apply column filters from URL params.
+  const filtered = allLeads.filter((l) => {
+    if (params.stage && l.stage !== params.stage) return false
+    if (params.offering && l.offering !== params.offering) return false
+    return true
+  })
+
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000
+  const newCount = allLeads.filter((l) => new Date(l.created_at).getTime() > dayAgo).length
+
+  const focusList = pickFocus(allLeads, 5)
+
+  // Counts per stage and offering for the header dropdown menus.
+  const stageCounts = new Map<string, number>()
+  const offeringCounts = new Map<string, number>()
+  for (const l of allLeads) {
+    stageCounts.set(l.stage, (stageCounts.get(l.stage) ?? 0) + 1)
+    offeringCounts.set(l.offering, (offeringCounts.get(l.offering) ?? 0) + 1)
+  }
+  const stageOptions = Object.entries(stageLabels).map(([value, label]) => ({
+    value, label, count: stageCounts.get(value) ?? 0,
+  }))
+  const offeringOptions = Object.entries(offeringLabels).map(([value, label]) => ({
+    value, label, count: offeringCounts.get(value) ?? 0,
+  }))
 
   return (
     <main className="min-h-screen bg-[#140205] text-white p-6 lg:p-8">
@@ -226,16 +255,22 @@ export default async function Home() {
               Leads
             </h2>
             <span className="text-3xl font-black text-[#FF3333]">
-              {leads?.length ?? 0}
+              {filtered.length}
             </span>
+            {filtered.length !== allLeads.length && (
+              <span className="text-[10px] text-zinc-500 tracking-wider">of {allLeads.length}</span>
+            )}
             {newCount > 0 && (
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-green-500/15 text-green-400 border border-green-500/40">
                 {newCount} new since yesterday
               </span>
             )}
+            {(params.stage || params.offering) && (
+              <a href="/" className="text-[10px] text-zinc-500 hover:text-[#FF3333] underline tracking-wider transition">clear filters</a>
+            )}
           </div>
 
-          {leads && leads.length > 0 ? (
+          {filtered.length > 0 ? (
             <div className="border border-zinc-900 rounded overflow-hidden">
               <table className="w-full text-sm table-fixed">
                 <colgroup>
@@ -250,14 +285,18 @@ export default async function Home() {
                   <tr className="text-left text-zinc-400 text-[11px] uppercase tracking-[2px] font-semibold">
                     <th className="px-3 py-3">Company</th>
                     <th className="px-3 py-3">Sector</th>
-                    <th className="px-3 py-3">Offering</th>
-                    <th className="px-3 py-3">Stage</th>
+                    <th className="px-3 py-3">
+                      <HeaderFilter label="Offering" paramKey="offering" options={offeringOptions} />
+                    </th>
+                    <th className="px-3 py-3">
+                      <HeaderFilter label="Stage" paramKey="stage" options={stageOptions} />
+                    </th>
                     <th className="px-3 py-3">Signal</th>
                     <th className="px-2 py-3"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {leads.map((lead) => {
+                  {filtered.map((lead) => {
                     const isNew = new Date(lead.created_at).getTime() > dayAgo
                     return (
                     <tr
@@ -302,7 +341,7 @@ export default async function Home() {
             </div>
           ) : (
             <div className="text-zinc-500 text-sm bg-[#20070a] border border-zinc-900 rounded p-8 text-center">
-              No leads yet. Add one above.
+              {allLeads.length === 0 ? 'No leads yet. Add one above.' : 'No leads match the current filter.'}
             </div>
           )}
         </section>
