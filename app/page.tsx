@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { createLead, logLinkedinDm } from './actions'
+import { pickFocus } from '@/lib/focus'
 
 const stageLabels: Record<string, string> = {
   reached_out: 'Reached out',
@@ -38,6 +39,8 @@ export default async function Home() {
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000
   const newCount = leads?.filter((l) => new Date(l.created_at).getTime() > dayAgo).length ?? 0
 
+  const focusList = pickFocus(leads ?? [], 5)
+
   return (
     <main className="min-h-screen bg-[#140205] text-white p-8">
       <div className="w-full max-w-5xl mx-auto">
@@ -52,6 +55,55 @@ export default async function Home() {
           </div>
           <div className="text-xs text-zinc-500 mt-2">{user.email}</div>
         </div>
+
+        {focusList.length > 0 && (
+          <section className="mb-12">
+            <div className="flex items-baseline gap-3 mb-3">
+              <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold">
+                Focus today
+              </h2>
+              <span className="text-[10px] text-zinc-600 tracking-wider">
+                top {focusList.length} ranked by stage, recency and offering
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {focusList.map(({ lead, score, reasons }, idx) => (
+                <div
+                  key={lead.id}
+                  className="bg-[#20070a] border border-[#FF3333]/25 rounded p-4 relative"
+                >
+                  <div className="flex items-baseline justify-between mb-2">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[#FF3333] text-2xl font-black opacity-40 tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <h3 className="text-lg font-bold leading-tight">{lead.company}</h3>
+                    </div>
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${offeringStyles[lead.offering] ?? offeringStyles.unclear}`}>
+                      {offeringLabels[lead.offering] ?? 'Unclear'}
+                    </span>
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold mb-2">
+                    {stageLabels[lead.stage] ?? lead.stage} · score {score}
+                  </div>
+                  <ul className="space-y-1 mb-2">
+                    {reasons.slice(0, 3).map((r, i) => (
+                      <li key={i} className="text-[12px] text-zinc-300 flex items-start gap-2">
+                        <span className="text-[#FF3333] mt-1">›</span>
+                        <span>{r.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {lead.signal && (
+                    <div className="text-[11px] text-zinc-500 italic line-clamp-2 mt-2 pt-2 border-t border-zinc-900">
+                      {lead.signal}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="mb-12">
           <h2 className="text-xs text-zinc-400 uppercase tracking-[2px] font-semibold mb-3">
