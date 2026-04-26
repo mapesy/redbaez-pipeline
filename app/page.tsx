@@ -43,8 +43,8 @@ export default async function Home() {
   const focusList = pickFocus(leads ?? [], 5)
 
   return (
-    <main className="min-h-screen bg-[#140205] text-white p-8">
-      <div className="w-full max-w-5xl mx-auto">
+    <main className="min-h-screen bg-[#140205] text-white p-6 lg:p-8">
+      <div className="w-full max-w-7xl mx-auto">
         <div className="flex items-start justify-between mb-10">
           <div>
             <div className="text-[#FF3333] text-[11px] font-bold tracking-[3px] uppercase mb-3 inline-block border border-[#FF3333] px-3 py-1 rounded">
@@ -237,16 +237,23 @@ export default async function Home() {
 
           {leads && leads.length > 0 ? (
             <div className="border border-zinc-900 rounded overflow-hidden">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm table-fixed">
+                <colgroup>
+                  <col className="w-[18%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-auto" />
+                  <col className="w-[44px]" />
+                </colgroup>
                 <thead className="bg-[#20070a]">
                   <tr className="text-left text-zinc-400 text-[11px] uppercase tracking-[2px] font-semibold">
-                    <th className="px-4 py-3">Company</th>
-                    <th className="px-4 py-3">Sector</th>
-                    <th className="px-4 py-3">Offering</th>
-                    <th className="px-4 py-3">Stage</th>
-                    <th className="px-4 py-3">Signal</th>
-                    <th className="px-4 py-3">Owner</th>
-                    <th className="px-4 py-3 w-px"></th>
+                    <th className="px-3 py-3">Company</th>
+                    <th className="px-3 py-3">Sector</th>
+                    <th className="px-3 py-3">Offering</th>
+                    <th className="px-3 py-3">Stage</th>
+                    <th className="px-3 py-3">Signal</th>
+                    <th className="px-2 py-3"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,34 +264,31 @@ export default async function Home() {
                       key={lead.id}
                       className="border-t border-zinc-900 hover:bg-[#20070a]/50 transition"
                     >
-                      <td className="px-4 py-3 font-semibold">
-                        <span className="inline-flex items-center gap-2">
-                          {lead.company}
-                          {isNew && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 border border-green-500/40">New</span>}
+                      <td className="px-3 py-3 font-semibold truncate">
+                        <span className="inline-flex items-center gap-2 max-w-full">
+                          <span className="truncate">{lead.company}</span>
+                          {isNew && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 border border-green-500/40 flex-shrink-0">New</span>}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-zinc-400">{lead.sector || '-'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 text-zinc-400 truncate">{lead.sector || '-'}</td>
+                      <td className="px-3 py-3">
                         <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${offeringStyles[lead.offering] ?? offeringStyles.unclear}`}>
                           {offeringLabels[lead.offering] ?? 'Unclear'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <StageSelect leadId={lead.id} current={lead.stage} />
                       </td>
-                      <td className="px-4 py-3 text-zinc-400 text-xs max-w-md truncate">
+                      <td className="px-3 py-3 text-zinc-400 text-xs truncate">
                         {lead.signal || '-'}
                       </td>
-                      <td className="px-4 py-3 text-zinc-500 text-xs">
-                        {lead.owner || '-'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-2 py-3 text-right">
                         <form action={deleteLead}>
                           <input type="hidden" name="id" value={lead.id} />
                           <button
                             type="submit"
                             title="Delete this lead"
-                            className="text-zinc-700 hover:text-[#FF3333] transition text-lg leading-none px-2"
+                            className="text-zinc-500 hover:text-[#FF3333] hover:bg-[#FF3333]/10 transition text-lg leading-none w-7 h-7 rounded inline-flex items-center justify-center"
                           >
                             ×
                           </button>
