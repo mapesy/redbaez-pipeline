@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 type Stage = 'reached_out' | 'replied' | 'meeting_set' | 'won' | 'lost' | 'dormant'
-type Offering = 'aiden' | 'redbaez' | 'both' | 'unclear'
+type Offering = 'aiden' | 'redbaez' | 'both' | 'maples6' | 'unclear'
 
 export async function createLead(formData: FormData) {
   const supabase = await createClient()

@@ -18,6 +18,7 @@ const offeringLabels: Record<string, string> = {
   aiden: 'AIDEN',
   redbaez: 'Redbaez',
   both: 'Both',
+  maples6: 'Maples6',
   unclear: 'Unclear',
 }
 
@@ -25,6 +26,7 @@ const offeringStyles: Record<string, string> = {
   aiden: 'bg-[#FF3333]/15 text-[#FF3333] border-[#FF3333]/40',
   redbaez: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
   both: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+  maples6: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
   unclear: 'bg-zinc-700/30 text-zinc-400 border-zinc-700/40',
 }
 
